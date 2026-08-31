@@ -1,0 +1,30 @@
+name: aarch64 manual test
+on: workflow_dispatch
+jobs:
+  build-and-check:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - name: install deps
+        run: |
+          sudo apt update
+          sudo apt install -y clang cmake build-essential
+          curl -sLO https://github.com/libbpf/bpftool/releases/download/v7.5.0/bpftool-v7.5.0-arm64.tar.gz
+          tar -xzf bpftool-v7.5.0-arm64.tar.gz
+          sudo install -m 0755 bpftool /usr/local/bin/bpftool
+      - name: build
+        run: |
+          mkdir build && cd build
+          cmake -DUSE_BUNDLED_DEPS=ON -DBUILD_LIBSCAP_MODERN_BPF=ON ../
+          make ProbeSkeleton
+          make scap-open
+      - name: run scap-open and check ENOENT log behavior
+        run: |
+          sudo ./build/libscap/examples/01-open/scap-open --modern_bpf &
+          PID=$!
+          sleep 2
+          sudo kill -HUP $PID
+          sleep 1
+          sudo kill -HUP $PID
+          sleep 1
+          sudo kill $PID
