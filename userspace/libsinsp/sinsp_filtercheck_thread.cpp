@@ -149,7 +149,9 @@ static const filtercheck_field_info sinsp_filter_check_thread_fields[] = {
          "proc.cmdline",
          "Command Line",
          "The concatenation of `proc.name + proc.args` (truncated after 4096 bytes) when starting "
-         "the process generating the event."},
+         "the process generating the event. For events occurring before an execve() call "
+         "completes, this value may differ from the command line later observed through tools "
+         "such as ps or pstree."},
         {PT_CHARBUF,
          EPF_NONE,
          PF_NA,
@@ -982,7 +984,9 @@ uint64_t sinsp_filter_check_thread::extract_exectime(sinsp_evt* evt) {
 		// Initialize the vector of CPU times
 		//
 		const scap_machine_info* minfo = m_inspector->get_machine_info();
+#ifdef __linux__
 		ASSERT(minfo->num_cpus != 0);
+#endif
 
 		if(minfo == NULL || minfo->num_cpus == 0) {
 			return res;
